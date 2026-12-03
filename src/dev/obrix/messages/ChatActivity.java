@@ -1,4 +1,4 @@
-package dev.yanki;
+package dev.obrix.messages;
 
 import android.app.Activity;
 import android.os.Bundle;

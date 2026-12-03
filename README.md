@@ -1,18 +1,20 @@
-# YANKI — sunucusuz (serverless) yerel mesajlaşma
+# Obrix Messages — sunucusuz (serverless) yerel mesajlaşma
 
-Sürüm: **0.1.0** · Paket: `dev.yanki` · minSdk 24 (Android 7), targetSdk 34 · APK ~25 KB
+(eski adı: YANKI)
+
+Sürüm: **0.1.0** · Paket: `dev.obrix.messages` · Uygulama adı: **Obrix Messages** · minSdk 24 (Android 7), targetSdk 34 · APK ~25 KB
 Derleme: `sh build.sh` (JDK 17 + d8 + AXML yazıcı + apksigner; aapt/Gradle **yok**)
 
 ## Ne yapar
 - Aynı Wi-Fi ağındaki (veya telefondan açılan hotspot'a bağlı) cihazlar birbirini **UDP broadcast** ile bulur (port 47101).
 - Mesajlar **TCP 47100** üzerinden, cihazlar arasında **ECDH (P-256) ile anlaşılan AES-256-GCM** anahtarıyla şifreli gider.
 - **Hiçbir sunucu yok**, **hiçbir hesap yok**, internet gerekmez (yalnız yerel ağ paketi gerekir).
-- Mesajlar **sadece cihazdaki SQLite dosyasında** (`/data/data/dev.yanki/databases/yanki.db`) tutulur. Uygulama silinince silinir.
+- Mesajlar **sadece cihazdaki SQLite dosyasında** (`/data/data/dev.obrix.messages/databases/yanki.db`) tutulur. Uygulama silinince silinir.
 - Kimlik: cihazda üretilen EC anahtar çifti; parmak izi = SHA-256(pub) ilk 16 hex. Sunucu olmadığı için "kayıt" yok.
 
 ## Dosya yapısı
 ```
-src/dev/yanki/
+src/dev/obrix/messages/
   Id.java          cihaz kimliği (EC P-256 anahtar çifti, SharedPreferences)
   Crypto.java      ECDH -> SHA-256 -> AES-256-GCM
   Store.java       SQLite (peers, msgs) — cihaz içi depo
@@ -36,6 +38,17 @@ TCP 47100  : "HELLO <fp16> <base64(X509 pub)> <base64(nick)>"   (iki yön, bağl
 - Kimlik doğrulama **TOFU** (ilk görülen anahtara güven). Aynı ağdaki aktif bir saldırgan (MITM) parmak izleri elle karşılaştırılmadıkça araya girebilir. Sürüm 0.2 için: QR ile parmak izi doğrulama.
 - Uygulama **yalnız açıkken** çalışır (servis yok) → arka planda keşif/mesaj yok.
 - Alıcı çevrimdışıysa mesaj **gönderilemez** (store-and-forward yok); kuyruk sadece cihazda "⏳" olarak durur.
+
+## APK'yı GitHub üzerinden üretme
+`.github/workflows/build.yml` her `main` push'unda ve elle çalıştırmada şunları yapar:
+1. JDK 17 + Android SDK (d8/apksigner) hazırlar — Gradle **kullanılmaz**.
+2. `sh build.sh` ile APK'yı derler, imzalar.
+3. `YANKI-apk` adıyla artefakt yükler; `workflow_dispatch` veya `v*` etiketinde ayrıca **Release** oluşturup APK'yı ekler.
+
+APK indirme: depo → **Releases** (veya Actions → son çalışma → Artifacts).
+Sürümü artırmak için `VERSION` dosyasını değiştir (ör. `0.2.0`), commit'le — `versionCode` otomatik hesaplanır (`major*10000+minor*100+patch`).
+
+İmza anahtarı `keystore.jks` (parola `yanki123`) depoda duruyor; böylece yeni sürümler eskisinin üzerine kurulabiliyor. Anahtarı değiştirirsen kullanıcılar uygulamayı silip yeniden kurmalı.
 
 ## Kurulum
 1. APK'yı telefona indir, "bilinmeyen kaynaklara izin ver" de, kur.

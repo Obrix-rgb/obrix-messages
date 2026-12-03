@@ -1,4 +1,4 @@
-package dev.yanki;
+package dev.obrix.messages;
 
 import java.security.PublicKey;
 import java.security.SecureRandom;

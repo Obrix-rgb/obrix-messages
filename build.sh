@@ -6,7 +6,7 @@ set -e
 cd "$(dirname "$0")"
 
 VER=$(cat VERSION | tr -d ' \n')
-PKG=dev.yanki
+PKG=dev.obrix.messages
 
 # --- JDK ---
 if [ -n "$JAVA_HOME" ] && [ -x "$JAVA_HOME/bin/javac" ]; then

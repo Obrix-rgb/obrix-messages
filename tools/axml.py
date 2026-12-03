@@ -168,14 +168,14 @@ def manifest_tree(pkg, version_name, version_code, label, min_sdk, target_sdk,
 if __name__ == "__main__":
     out = sys.argv[1] if len(sys.argv) > 1 else "AndroidManifest.xml"
     ver = sys.argv[2] if len(sys.argv) > 2 else "0.1.0"
-    pkg = sys.argv[3] if len(sys.argv) > 3 else "dev.yanki"
+    pkg = sys.argv[3] if len(sys.argv) > 3 else "dev.obrix.messages"
     parts = [int(x) for x in ver.split("-")[0].split(".")] + [0, 0, 0]
     vcode = parts[0] * 10000 + parts[1] * 100 + parts[2]
     tree = manifest_tree(
         pkg=pkg,
         version_name=ver,
         version_code=vcode,
-        label="YANKI",
+        label="Obrix Messages",
         min_sdk=24,
         target_sdk=34,
         permissions=[

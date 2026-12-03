@@ -1,4 +1,4 @@
-package dev.yanki;
+package dev.obrix.messages;
 
 import android.app.Activity;
 import android.content.Context;
@@ -42,7 +42,7 @@ public class MainActivity extends Activity {
         root.setPadding(dp(16), dp(20), dp(16), dp(8));
 
         TextView title = new TextView(this);
-        title.setText("YANKI");
+        title.setText("Obrix Messages");
         title.setTextSize(28);
         title.setTypeface(null, android.graphics.Typeface.BOLD);
         root.addView(title);

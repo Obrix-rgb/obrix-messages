@@ -43,7 +43,7 @@ jobs:
       - name: APK artefaktı
         uses: actions/upload-artifact@v4
         with:
-          name: YANKI-apk
+          name: ObrixMessages-apk
           path: dist/*.apk
           if-no-files-found: error
 
@@ -52,11 +52,11 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ github.run_number }}
-          name: YANKI build ${{ github.run_number }}
+          name: Obrix Messages build ${{ github.run_number }}
           files: dist/*.apk
           generate_release_notes: false
           body: |
-            Otomatik derlenmiş YANKI APK'sı.
+            Obrix Messages otomatik derlenmiş APK'sı.
 
             Kurulum: dosyayı indir → "bilinmeyen kaynaklara izin ver" → kur.
             İki cihaz aynı Wi-Fi/hotspot'taysa birbirini görür; mesajlar uçtan uca şifreli ve yalnız cihazda saklanır.
