@@ -58,6 +58,11 @@ build.sh             derleme + imzalama
 - Uygulama yalnız açıkken dinler; arka plan servisi yok. Çevrimdışıyken gelen mesaj, uygulama açıldığında `since` ile yakalanır (ntfy 12 saat).
 - Yedek kodu = özel anahtarın kendisi. Kopyalayan hesabı ele geçirir.
 
+## Kurulum sorunları
+- **"Uygulama yüklenmedi"**: Android 11+ (targetSdk≥30) `resources.arsc`'nin APK içinde **sıkıştırılmamış ve 4 bayta hizalı** olmasını zorunlu tutar. 0.2.0'da arsc deflate edilmişti → kurulum reddediliyordu. 0.2.1'de `tools/package.py` arsc'yi STORED + hizalı yazıyor.
+- Paket adı `dev.obrix.messages`; 0.1.0 (`dev.yanki`) ayrı bir uygulama olarak görünür, onu elle kaldır.
+- İmza anahtarı hep aynı (`keystore.jks`), bu yüzden yeni sürümler eskisinin üzerine kurulur.
+
 ## Derleme / yayın
 - Yerel: `sh build.sh` (JDK 17 + `android.jar` + `d8.jar` + `apksigner.jar`; `ANDROID_HOME` ya da `/opt/android`).
 - CI: `.github/workflows/build.yml` — `main` push → artefakt; `v*` etiketi → Release + APK.

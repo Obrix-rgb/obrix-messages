@@ -35,8 +35,8 @@ def sh(chunk_type, header_size, size, rest=b""):
 
 
 def config_default():
-    # ResTable_config: size=68 (Android 68 bayta kadar okuyabilir), ardından 64 sıfır bayt
-    return struct.pack("<I", 68) + b"\x00" * 64
+    # ResTable_config: toplam 64 bayt (aapt2'nin ürettiğiyle birebir), varsayılan yapılandırma
+    return struct.pack("<I", 64) + b"\x00" * 60
 
 
 def build(entries, pkg_id=0x7F, pkg_name="dev.obrix.messages"):

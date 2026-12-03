@@ -64,18 +64,12 @@ mkdir -p build/res/drawable
 python3 -c "import sys; sys.path.insert(0,'tools'); import icon; print('  simge', icon.png('build/res/drawable/ic_launcher.png', 192), 'bayt')"
 python3 -c "import sys; sys.path.insert(0,'tools'); import arsc; d=arsc.build([('drawable','ic_launcher','res/drawable/ic_launcher.png')]); open('build/resources.arsc','wb').write(d); print('  arsc', len(d), 'bayt')"
 
-echo "[4/6] paketle"
-python3 - "$VER" <<'PY'
-import sys, zipfile, os
-ver = sys.argv[1]
-out = f"build/ObrixMessages-{ver}-unsigned.apk"
-with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
-    z.write("build/AndroidManifest.xml", "AndroidManifest.xml")
-    z.write("build/resources.arsc", "resources.arsc")
-    z.write("build/res/drawable/ic_launcher.png", "res/drawable/ic_launcher.png")
-    z.write("build/dex/classes.dex", "classes.dex")
-print("  ", out, os.path.getsize(out), "bayt")
-PY
+echo "[4/6] paketle (resources.arsc STORED + 4B hizalı)"
+python3 tools/package.py "build/ObrixMessages-$VER-unsigned.apk" \
+  "AndroidManifest.xml=build/AndroidManifest.xml" \
+  "resources.arsc=build/resources.arsc" \
+  "res/drawable/ic_launcher.png=build/res/drawable/ic_launcher.png" \
+  "classes.dex=build/dex/classes.dex"
 
 echo "[5/6] imzala"
 KS=keystore.jks
