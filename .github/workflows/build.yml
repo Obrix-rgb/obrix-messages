@@ -1,0 +1,62 @@
+name: build-apk
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Android SDK hazırla
+        run: |
+          set -e
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          # d8 / apksigner jar'ları build-tools içinde; yoksa kur
+          if [ -z "$(ls $ANDROID_HOME/build-tools/*/lib/d8.jar 2>/dev/null)" ]; then
+            yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "build-tools;34.0.0" "platforms;android-34" >/dev/null
+          fi
+          ls $ANDROID_HOME/build-tools/*/lib/d8.jar
+
+      - name: Derle
+        run: sh build.sh
+
+      - name: Özet
+        run: |
+          VER=$(cat VERSION | tr -d ' \n')
+          echo "Sürüm: $VER" >> $GITHUB_STEP_SUMMARY
+          sha256sum dist/*.apk >> $GITHUB_STEP_SUMMARY
+
+      - name: APK artefaktı
+        uses: actions/upload-artifact@v4
+        with:
+          name: YANKI-apk
+          path: dist/*.apk
+          if-no-files-found: error
+
+      - name: Release (v* etiketinde veya elle)
+        if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ github.run_number }}
+          name: YANKI build ${{ github.run_number }}
+          files: dist/*.apk
+          generate_release_notes: false
+          body: |
+            Otomatik derlenmiş YANKI APK'sı.
+
+            Kurulum: dosyayı indir → "bilinmeyen kaynaklara izin ver" → kur.
+            İki cihaz aynı Wi-Fi/hotspot'taysa birbirini görür; mesajlar uçtan uca şifreli ve yalnız cihazda saklanır.
