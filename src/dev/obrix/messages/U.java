@@ -4,7 +4,7 @@ import android.util.Base64;
 import java.security.MessageDigest;
 
 public class U {
-    public static final String VER = "0.2.0";
+    public static final String VER = "0.3.0";
 
     public static String b64(byte[] b) { return b == null ? "" : Base64.encodeToString(b, Base64.NO_WRAP); }
     public static byte[] unb64(String s) { return Base64.decode(s, Base64.NO_WRAP); }

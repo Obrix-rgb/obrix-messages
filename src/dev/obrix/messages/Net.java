@@ -232,7 +232,20 @@ public class Net {
                     try { out.write("A " + id + "\n"); out.flush(); } catch (Exception e) {}
                     log("Mesaj alındı: " + nick);
                 } else if (l.startsWith("A ")) {
-                    Store.setState(l.substring(2).trim(), 2);
+                    String mid = l.substring(2).trim();
+                    Store.setState(mid, 2);
+                } else if (l.startsWith("F ")) {
+                    String[] p = l.split(" ", 4);
+                    if (p.length < 4) continue;
+                    String id = p[1];
+                    String fname = new String(U.unb64(p[2]), "UTF-8");
+                    byte[] data;
+                    try { data = Crypto.decrypt(key, U.unb64(p[3])); }
+                    catch (Exception e) { log("Dosya çözülemedi"); continue; }
+                    String path = Relay.save(id, fname, data);
+                    Store.addMsg(id, fp, 0, fname + " · " + Ui.human(data.length), 2, 1, path, fname);
+                    try { out.write("A " + id + "\n"); out.flush(); } catch (Exception e) {}
+                    log("Dosya alındı: " + fname);
                 }
             }
         } catch (Exception e) {
@@ -292,6 +305,28 @@ public class Net {
             return true;
         } catch (Exception e) {
             log("Gönderilemedi: " + e.getMessage());
+            synchronized (pe) { pe.out = null; pe.sock = null; pe.key = null; }
+            return false;
+        }
+    }
+
+    /** Yerel ağda dosya gönderir (base64 tek satır, ~1.9 MB sınır). */
+    public static boolean sendFile(String fp, String id, String fname, byte[] data) {
+        Peer pe = peers.get(fp);
+        if (pe == null) return false;
+        try {
+            if (data.length > Relay.MAX_FILE) return false;
+            if (!link(pe)) return false;
+            BufferedWriter out = pe.out;
+            SecretKey key = pe.key;
+            if (out == null || key == null) return false;
+            byte[] enc = Crypto.encrypt(key, data);
+            String line = "F " + id + " " + U.b64(fname.getBytes("UTF-8")) + " " + U.b64(enc);
+            out.write(line + "\n");
+            out.flush();
+            return true;
+        } catch (Exception e) {
+            log("Dosya gönderilemedi: " + e.getMessage());
             synchronized (pe) { pe.out = null; pe.sock = null; pe.key = null; }
             return false;
         }
