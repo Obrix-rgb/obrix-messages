@@ -62,7 +62,7 @@ echo "[4/5] paketle"
 python3 - "$VER" <<'PY'
 import sys, zipfile, os
 ver = sys.argv[1]
-out = f"build/YANKI-{ver}-unsigned.apk"
+out = f"build/ObrixMessages-{ver}-unsigned.apk"
 with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
     z.write("build/AndroidManifest.xml", "AndroidManifest.xml")
     z.write("build/dex/classes.dex", "classes.dex")
@@ -74,6 +74,6 @@ KS=keystore.jks
 [ -f "$KS" ] || keytool -genkeypair -keystore "$KS" -alias yanki -keyalg RSA -keysize 2048 \
   -validity 10950 -storepass yanki123 -keypass yanki123 -dname "CN=YANKI, O=YANKI, C=TR"
 java -jar "$SIGNER" sign --ks "$KS" --ks-pass pass:yanki123 --key-pass pass:yanki123 \
-  --out "dist/YANKI-$VER.apk" "build/YANKI-$VER-unsigned.apk"
-java -jar "$SIGNER" verify "dist/YANKI-$VER.apk"
+  --out "dist/ObrixMessages-$VER.apk" "build/ObrixMessages-$VER-unsigned.apk"
+java -jar "$SIGNER" verify "dist/ObrixMessages-$VER.apk"
 ls -l dist/
