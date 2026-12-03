@@ -1,70 +1,69 @@
-# Obrix Messages — sunucusuz (serverless) yerel mesajlaşma
+# Obrix Messages — sunucusuz (serverless) yerel + internet mesajlaşma
 
-(eski adı: YANKI)
+(eski adı: YANKI) · sürüm **0.2.0** · paket `dev.obrix.messages` · minSdk 24 (Android 7) · APK ~41 KB
 
-Sürüm: **0.1.0** · Paket: `dev.obrix.messages` · Uygulama adı: **Obrix Messages** · minSdk 24 (Android 7), targetSdk 34 · APK ~25 KB
-Derleme: `sh build.sh` (JDK 17 + d8 + AXML yazıcı + apksigner; aapt/Gradle **yok**)
+Sunucu **yok**: mesajlar cihazda üretilir, uçtan uca şifrelenir, yalnız cihazda saklanır.
+Derleme **Gradle/aapt2 olmadan**: `javac` → `d8` → elle yazılan binary `AndroidManifest.xml` + `resources.arsc` → `apksigner`.
 
-## Ne yapar
-- Aynı Wi-Fi ağındaki (veya telefondan açılan hotspot'a bağlı) cihazlar birbirini **UDP broadcast** ile bulur (port 47101).
-- Mesajlar **TCP 47100** üzerinden, cihazlar arasında **ECDH (P-256) ile anlaşılan AES-256-GCM** anahtarıyla şifreli gider.
-- **Hiçbir sunucu yok**, **hiçbir hesap yok**, internet gerekmez (yalnız yerel ağ paketi gerekir).
-- Mesajlar **sadece cihazdaki SQLite dosyasında** (`/data/data/dev.obrix.messages/databases/yanki.db`) tutulur. Uygulama silinince silinir.
-- Kimlik: cihazda üretilen EC anahtar çifti; parmak izi = SHA-256(pub) ilk 16 hex. Sunucu olmadığı için "kayıt" yok.
+## İndirme
+**[ObrixMessages-0.2.0.apk](https://github.com/Obrix-rgb/obrix-messages/releases/latest)**
+
+## 0.2.0'da ne var
+| Özellik | Durum |
+|---|---|
+| **Uygulama simgesi** | Var: konuşma balonu halkası, koyu zemin. `tools/icon.py` PNG'yi elle üretiyor, `tools/arsc.py` `resources.arsc`'yi elle yazıyor (aapt2 olmadan). |
+| **Hesap oluşturma** | Var: ilk açılışta kurulum ekranı — görünen ad + kullanıcı adı, cihazda üretilen EC anahtarı, 10 karakterlik **kısa kimlik** (`K3F92-QW7XZ`), `OBX1.…` **yedek kodu** ile başka telefona geri yükleme. |
+| **İnternet üzerinden mesajlaşma** | Var: herkese açık bir ntfy aktarıcısı üzerinden, içerik yine uçtan uca şifreli. |
+| Yakın ağ modu | Korundu: aynı Wi-Fi/hotspot'ta UDP keşif + TCP, 4 sn'de bir duyuru. |
+
+## Nasıl çalışıyor
+
+### Yakın ağ (LAN)
+```
+UDP 47101  "YANKI1 <fp16> <b64 nick> <tcpPort>"   4 sn'de bir broadcast
+TCP 47100  "HELLO <fp> <b64 pub> <b64 nick>"
+           "M <msgId> <b64 iv||AES-GCM>"  →  "A <msgId>"  (✓✓)
+```
+
+### İnternet (aktarıcı = ntfy, varsayılan `https://ntfy.sh`)
+```
+obxi-<kısaKimlik>   açık anahtar kartı  {"t":"p","f":..,"n":ad,"k":<b64 pub>}
+obxq-<kısaKimlik>   gelen kutusu        {"t":"d","i":msgId,"d":<b64 iv||AES-GCM>} / {"t":"a","a":msgId}
+```
+- Her cihaz kendi gelen kutusunu okur, kişinin açık anahtar kartını çekip **ECDH (P-256) → SHA-256 → AES-256-GCM** anahtarını kurar.
+- Aktarıcı yalnızca şifreli metni taşır. Sunucu tarafında hesap, rehber, mesaj geçmişi **yok** (ntfy 12 saat tutar).
+- Kişi ekleme: karşı tarafın kısa kimliğini yaz → anahtar kartı çekilir.
 
 ## Dosya yapısı
 ```
 src/dev/obrix/messages/
-  Id.java          cihaz kimliği (EC P-256 anahtar çifti, SharedPreferences)
-  Crypto.java      ECDH -> SHA-256 -> AES-256-GCM
-  Store.java       SQLite (peers, msgs) — cihaz içi depo
-  Net.java         UDP keşif + TCP mesaj kanalı + protokol
-  MainActivity.java  keşfedilen cihazlar listesi
-  ChatActivity.java  sohbet ekranı
-tools/axml.py      AndroidManifest.xml'i binary AXML olarak üreten yazıcı
-build.sh           derleme + imzalama hattı
+  Id.java            kimlik + hesap + yedek kodu + kısa kimlik (base32)
+  Crypto.java        ECDH → AES-256-GCM
+  Store.java         SQLite: peers, contacts, msgs (yalnız cihazda)
+  Net.java           yakın ağ: UDP keşif + TCP mesaj
+  Relay.java         internet: ntfy POST + JSON akışı (since ile)
+  SetupActivity.java hesap oluşturma / geri yükleme
+  MainActivity.java  sekmeler: Yakın ağ · İnternet, kişi ekleme, hesabım
+  ChatActivity.java  sohbet
+tools/axml.py        binary AndroidManifest.xml yazıcısı
+tools/arsc.py        binary resources.arsc yazıcısı (tek paket, drawable)
+tools/icon.py        PNG simge üreteci
+build.sh             derleme + imzalama
 ```
 
-## Protokol
-```
-UDP 47101  : "YANKI1 <fp16> <base64(nick)> <tcpPort>"  (4 sn'de bir broadcast + tek seferlik yanıt)
-TCP 47100  : "HELLO <fp16> <base64(X509 pub)> <base64(nick)>"   (iki yön, bağlantı başında)
-             "M <msgId> <base64(iv||AES-GCM(metin))>"
-             "A <msgId>"        (teslim onayı -> ✓✓)
-```
+## Dürüst sınırlar
+- **İnternet modu bir aktarıcıya dayanır** (ntfy.sh). "Sunucu yok" burada "veri sunucusu yok" demek: aktarıcı şifreli paketi taşır, okuyamaz; ama **kimin ne zaman yazdığını** (üstveri) görür, konu adları açık anahtardan türetildiği için kimlikler görünür. Tamamen sunucusuz internet mesajlaşması (Tor/mesh) ayrı bir iş.
+- İleriye dönük gizlilik yok (statik ECDH), kimlik doğrulama TOFU: parmak izlerini elle karşılaştırmadıkça aktif MITM'e karşı koruma yok. 0.3'te QR ile doğrulama planlı.
+- Kısa kimliğini bilen herkes sana şifreli **çöp mesaj** gönderebilir (engelleme yok).
+- Uygulama yalnız açıkken dinler; arka plan servisi yok. Çevrimdışıyken gelen mesaj, uygulama açıldığında `since` ile yakalanır (ntfy 12 saat).
+- Yedek kodu = özel anahtarın kendisi. Kopyalayan hesabı ele geçirir.
 
-## Güvenlik notları (dürüst sınırlar)
-- Anahtar değişimi **statik ECDH**: ileriye dönük gizlilik (forward secrecy) yok; anahtar çalınırsa eski mesajlar çözülebilir.
-- Kimlik doğrulama **TOFU** (ilk görülen anahtara güven). Aynı ağdaki aktif bir saldırgan (MITM) parmak izleri elle karşılaştırılmadıkça araya girebilir. Sürüm 0.2 için: QR ile parmak izi doğrulama.
-- Uygulama **yalnız açıkken** çalışır (servis yok) → arka planda keşif/mesaj yok.
-- Alıcı çevrimdışıysa mesaj **gönderilemez** (store-and-forward yok); kuyruk sadece cihazda "⏳" olarak durur.
-
-## İndirme
-**[ObrixMessages-0.1.0.apk](https://github.com/Obrix-rgb/obrix-messages/releases/latest)** — Releases sayfasından indir.
-sha256: `0885804a bd080542 95c888f0 309f2fcd 04a8a8bd 06138ff8 161d59f0 5542ac64`
-
-## APK'yı GitHub üzerinden üretme
-`.github/workflows/build.yml` her `main` push'unda ve elle çalıştırmada şunları yapar:
-1. JDK 17 + Android SDK (d8/apksigner) hazırlar — Gradle **kullanılmaz**.
-2. `sh build.sh` ile APK'yı derler, imzalar.
-3. `YANKI-apk` adıyla artefakt yükler; `workflow_dispatch` veya `v*` etiketinde ayrıca **Release** oluşturup APK'yı ekler.
-
-APK indirme: depo → **Releases** (veya Actions → son çalışma → Artifacts).
-Sürümü artırmak için `VERSION` dosyasını değiştir (ör. `0.2.0`), commit'le — `versionCode` otomatik hesaplanır (`major*10000+minor*100+patch`).
-
-İmza anahtarı `keystore.jks` (parola `yanki123`) depoda duruyor; böylece yeni sürümler eskisinin üzerine kurulabiliyor. Anahtarı değiştirirsen kullanıcılar uygulamayı silip yeniden kurmalı.
-
-## Kurulum
-1. APK'yı telefona indir, "bilinmeyen kaynaklara izin ver" de, kur.
-2. İki telefonda da uygulamayı aç, görünen adı yaz, Kaydet.
-3. İki cihaz aynı Wi-Fi'da / aynı hotspot'ta olsun. Birkaç saniye içinde liste dolar.
-4. Cihaza dokun → sohbet. ✓ gönderildi, ✓✓ karşı taraf çözdü.
-
-Sorun çıkarsa alttaki tek satırlık günlük ipucu verir: "Keşif dinleniyor", "Bağlantı kuruldu", "Bağlanamadı: …".
-Modem "AP/client isolation" açıksa cihazlar birbirini görmez — hotspot ile test edin.
+## Derleme / yayın
+- Yerel: `sh build.sh` (JDK 17 + `android.jar` + `d8.jar` + `apksigner.jar`; `ANDROID_HOME` ya da `/opt/android`).
+- CI: `.github/workflows/build.yml` — `main` push → artefakt; `v*` etiketi → Release + APK.
+- Sürüm: `VERSION` dosyası. `versionCode = major*10000 + minor*100 + patch`.
 
 ## Yol haritası
-- 0.2: QR ile anahtar doğrulama, sohbet geçmişi listesi (ana ekran), uygulama simgesi/tema (aapt2 gerekir)
-- 0.3: Wi-Fi Direct (modem olmadan cihazdan cihaza), grup sohbeti
-- 0.4: çevrimdışı kuyruk + aynı ağdaki üçüncü cihaz üzerinden iletme (store-and-forward), dosya/fotoğraf
-- Uzun vadeli: internet üzerinden sunucusuz mesaj = Tor/rendezvous veya mesh — "tam sunucusuz" mümkün değil, bir aktarım noktası şart.
+- 0.3: QR ile anahtar doğrulama, sohbet listesi (son mesaj + okunmadı), karanlık tema, bildirim
+- 0.4: arka plan servisi, dosya/fotoğraf, kendinden imzalı grup
+- 0.5: kendi aktarıcını barındırma (`Relay.base()` ayarlanabilir), Tor köprüsü

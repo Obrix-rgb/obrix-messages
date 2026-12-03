@@ -9,6 +9,9 @@ VER=$(cat VERSION | tr -d ' \n')
 PKG=dev.obrix.messages
 
 # --- JDK ---
+if [ -z "$JAVA_HOME" ] && [ -x /opt/jdk/bin/javac ]; then
+  JAVA_HOME=/opt/jdk; export JAVA_HOME
+fi
 if [ -n "$JAVA_HOME" ] && [ -x "$JAVA_HOME/bin/javac" ]; then
   PATH=$JAVA_HOME/bin:$PATH; export PATH
 fi
@@ -48,32 +51,45 @@ echo "apksigner : $SIGNER"
 rm -rf build dist
 mkdir -p build/classes build/dex dist
 
-echo "[1/5] javac"
+echo "[1/6] javac"
 javac --release 11 -encoding UTF-8 -nowarn -d build/classes -cp "$ANDROID_JAR" $(find src -name '*.java')
 
-echo "[2/5] d8"
+echo "[2/6] d8"
 java -Xmx512m -cp "$D8" com.android.tools.r8.D8 --release --min-api 24 \
   --lib "$ANDROID_JAR" --output build/dex $(find build/classes -name '*.class')
 
-echo "[3/5] binary manifest (AXML)"
+echo "[3/6] binary manifest (AXML) + simge + resources.arsc"
 python3 tools/axml.py build/AndroidManifest.xml "$VER" "$PKG"
+mkdir -p build/res/drawable
+python3 -c "import sys; sys.path.insert(0,'tools'); import icon; print('  simge', icon.png('build/res/drawable/ic_launcher.png', 192), 'bayt')"
+python3 -c "import sys; sys.path.insert(0,'tools'); import arsc; d=arsc.build([('drawable','ic_launcher','res/drawable/ic_launcher.png')]); open('build/resources.arsc','wb').write(d); print('  arsc', len(d), 'bayt')"
 
-echo "[4/5] paketle"
+echo "[4/6] paketle"
 python3 - "$VER" <<'PY'
 import sys, zipfile, os
 ver = sys.argv[1]
 out = f"build/ObrixMessages-{ver}-unsigned.apk"
 with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
     z.write("build/AndroidManifest.xml", "AndroidManifest.xml")
+    z.write("build/resources.arsc", "resources.arsc")
+    z.write("build/res/drawable/ic_launcher.png", "res/drawable/ic_launcher.png")
     z.write("build/dex/classes.dex", "classes.dex")
 print("  ", out, os.path.getsize(out), "bayt")
 PY
 
-echo "[5/5] imzala"
+echo "[5/6] imzala"
 KS=keystore.jks
 [ -f "$KS" ] || keytool -genkeypair -keystore "$KS" -alias yanki -keyalg RSA -keysize 2048 \
   -validity 10950 -storepass yanki123 -keypass yanki123 -dname "CN=YANKI, O=YANKI, C=TR"
 java -jar "$SIGNER" sign --ks "$KS" --ks-pass pass:yanki123 --key-pass pass:yanki123 \
   --out "dist/ObrixMessages-$VER.apk" "build/ObrixMessages-$VER-unsigned.apk"
 java -jar "$SIGNER" verify "dist/ObrixMessages-$VER.apk"
+
+echo "[6/6] doğrulama"
+python3 - "$VER" <<'PY'
+import sys, zipfile
+ver = sys.argv[1]
+z = zipfile.ZipFile(f"dist/ObrixMessages-{ver}.apk")
+print("  içerik:", z.namelist())
+PY
 ls -l dist/

@@ -130,7 +130,7 @@ def build_all(root, pool):
 
 
 def manifest_tree(pkg, version_name, version_code, label, min_sdk, target_sdk,
-                  permissions, activities):
+                  permissions, activities, icon_resid=None):
     acts = []
     for name, exported, filters in activities:
         kids = []
@@ -143,10 +143,13 @@ def manifest_tree(pkg, version_name, version_code, label, min_sdk, target_sdk,
             ("android", "name", ("str", name)),
             ("android", "exported", ("bool", exported)),
         ], kids))
-    app = elem("application", [
+    app_attrs = [
         ("android", "label", ("str", label)),
         ("android", "allowBackup", ("bool", False)),
-    ], acts)
+    ]
+    if icon_resid is not None:
+        app_attrs.insert(0, ("android", "icon", ("ref", icon_resid)))
+    app = elem("application", app_attrs, acts)
     kids = [
         elem("uses-sdk", [
             ("android", "minSdkVersion", ("int", min_sdk)),
@@ -187,7 +190,9 @@ if __name__ == "__main__":
         activities=[
             (".MainActivity", True, [("android.intent.action.MAIN", "android.intent.category.LAUNCHER")]),
             (".ChatActivity", False, []),
+            (".SetupActivity", False, []),
         ],
+        icon_resid=0x7F010000,
     )
     # çoklu kök: namespace + manifest + namespace sonu sırayla yazılmalı
     pool = Pool()

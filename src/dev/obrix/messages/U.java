@@ -4,6 +4,8 @@ import android.util.Base64;
 import java.security.MessageDigest;
 
 public class U {
+    public static final String VER = "0.2.0";
+
     public static String b64(byte[] b) { return b == null ? "" : Base64.encodeToString(b, Base64.NO_WRAP); }
     public static byte[] unb64(String s) { return Base64.decode(s, Base64.NO_WRAP); }
 
@@ -22,10 +24,17 @@ public class U {
     }
 
     public static String niceFp(String fp) {
-        // 16 hex -> "a1b2 c3d4 e5f6 7890"
         if (fp == null || fp.length() < 16) return fp == null ? "" : fp;
         return fp.substring(0, 4) + " " + fp.substring(4, 8) + " " + fp.substring(8, 12) + " " + fp.substring(12, 16);
     }
 
     public static void sleep(long ms) { try { Thread.sleep(ms); } catch (InterruptedException e) {} }
+
+    public static void copy(android.content.Context c, String text) {
+        try {
+            android.content.ClipboardManager cm = (android.content.ClipboardManager)
+                    c.getSystemService(android.content.Context.CLIPBOARD_SERVICE);
+            cm.setPrimaryClip(android.content.ClipData.newPlainText("Obrix Messages", text));
+        } catch (Exception e) {}
+    }
 }

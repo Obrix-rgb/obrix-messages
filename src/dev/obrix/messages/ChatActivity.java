@@ -21,7 +21,7 @@ import java.util.UUID;
 
 public class ChatActivity extends Activity {
     private final Handler h = new Handler(Looper.getMainLooper());
-    private String fp = "", nick = "";
+    private String key = "", nick = "", peerId = null;
     private ListView list;
     private EditText input;
     private MsgAdapter adapter;
@@ -34,12 +34,14 @@ public class ChatActivity extends Activity {
         super.onCreate(b);
         Id.init(this);
         Store.init(this);
-        if (b != null) { fp = b.getString("fp", ""); nick = b.getString("nick", ""); }
-        else {
-            fp = getIntent().getStringExtra("fp");
+        if (b != null) {
+            key = b.getString("key", ""); nick = b.getString("nick", ""); peerId = b.getString("peerId");
+        } else {
+            key = getIntent().getStringExtra("key");
             nick = getIntent().getStringExtra("nick");
+            peerId = getIntent().getStringExtra("peerId");
         }
-        if (fp == null) fp = "";
+        if (key == null) key = "";
         if (nick == null) nick = "";
 
         LinearLayout root = new LinearLayout(this);
@@ -54,7 +56,7 @@ public class ChatActivity extends Activity {
         t1.setTypeface(null, android.graphics.Typeface.BOLD);
         header.addView(t1);
         TextView t2 = new TextView(this);
-        t2.setText(U.niceFp(fp));
+        t2.setText(peerId != null ? ("internet  ·  " + peerId) : ("yakın ağ  ·  " + U.niceFp(key)));
         t2.setTextSize(10);
         t2.setAlpha(0.6f);
         header.addView(t2);
@@ -89,14 +91,17 @@ public class ChatActivity extends Activity {
         if (body.length() == 0) return;
         input.setText("");
         final String id = UUID.randomUUID().toString();
-        Store.addMsg(id, fp, 1, body, 0);
+        Store.addMsg(id, key, 1, body, 0);
         reload(true);
+        final String pid = peerId;
         new Thread(new Runnable() {
             public void run() {
-                boolean ok = Net.send(fp, id, body);
+                boolean ok;
+                if (pid != null) ok = Relay.send(pid, id, body);
+                else ok = Net.send(key, id, body);
                 Store.setState(id, ok ? 1 : 3);
             }
-        }, "yanki-send").start();
+        }, "obx-send").start();
     }
 
     private final Runnable tick = new Runnable() {
@@ -107,7 +112,7 @@ public class ChatActivity extends Activity {
     };
 
     private void reload(boolean force) {
-        List<Object[]> m = Store.msgs(fp);
+        List<Object[]> m = Store.msgs(key);
         StringBuilder sb = new StringBuilder();
         for (Object[] r : m) sb.append(r[0]).append(r[4]).append(';');
         String sig = m.size() + "|" + sb.toString();
@@ -118,6 +123,13 @@ public class ChatActivity extends Activity {
         data.addAll(m);
         adapter.notifyDataSetChanged();
         if (atBottom || force) list.setSelection(data.size() - 1);
+    }
+
+    @Override protected void onSaveInstanceState(Bundle b) {
+        super.onSaveInstanceState(b);
+        b.putString("key", key);
+        b.putString("nick", nick);
+        b.putString("peerId", peerId);
     }
 
     @Override protected void onDestroy() {
