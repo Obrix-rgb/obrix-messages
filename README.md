@@ -39,6 +39,10 @@ TCP 47100  : "HELLO <fp16> <base64(X509 pub)> <base64(nick)>"   (iki yön, bağl
 - Uygulama **yalnız açıkken** çalışır (servis yok) → arka planda keşif/mesaj yok.
 - Alıcı çevrimdışıysa mesaj **gönderilemez** (store-and-forward yok); kuyruk sadece cihazda "⏳" olarak durur.
 
+## İndirme
+**[ObrixMessages-0.1.0.apk](https://github.com/Obrix-rgb/obrix-messages/releases/latest)** — Releases sayfasından indir.
+sha256: `0885804a bd080542 95c888f0 309f2fcd 04a8a8bd 06138ff8 161d59f0 5542ac64`
+
 ## APK'yı GitHub üzerinden üretme
 `.github/workflows/build.yml` her `main` push'unda ve elle çalıştırmada şunları yapar:
 1. JDK 17 + Android SDK (d8/apksigner) hazırlar — Gradle **kullanılmaz**.
