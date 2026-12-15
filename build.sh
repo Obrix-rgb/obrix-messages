@@ -16,6 +16,12 @@ CIKTI=${1:-/home/agora/ObrixMessages-$SURUM.apk}
 rm -rf yap
 mkdir -p yap/compiled yap/gen yap/classes yap/dex yap/stage
 
+# Regresyon kapısı: decompile artığı (gövdesi boş bırakılmış) metot varsa derleme durur
+if grep -rn "Method not decompiled" app/src >/dev/null 2>&1; then
+  echo "!! decompile artığı metot var:"; grep -rn "Method not decompiled" app/src
+  exit 1
+fi
+
 echo "==> aapt2 compile"
 "$AAPT2" compile --dir app/res -o yap/compiled/res.zip
 

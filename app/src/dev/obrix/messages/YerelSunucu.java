@@ -56,15 +56,14 @@ public final class YerelSunucu {
         }
     }
 
-    /* JADX INFO: Access modifiers changed from: private */
-    public void dongu() {
+    private void dongu() {
         while (this.calisiyor) {
             try {
                 final Socket accept = this.ss.accept();
-                Thread thread = new Thread(new Runnable() { // from class: dev.obrix.messages.YerelSunucu$$ExternalSyntheticLambda0
+                Thread thread = new Thread(new Runnable() {
                     @Override // java.lang.Runnable
                     public final void run() {
-                        YerelSunucu.this.lambda$dongu$0(accept);
+                        istek(accept);
                     }
                 }, "yerel-istek");
                 thread.setDaemon(true);
@@ -82,20 +81,74 @@ public final class YerelSunucu {
         }
     }
 
-    /* JADX INFO: Access modifiers changed from: private */
-    /* JADX WARN: Removed duplicated region for block: B:79:0x0181 A[Catch: Exception -> 0x0193, TRY_ENTER, TRY_LEAVE, TryCatch #3 {Exception -> 0x0193, blocks: (B:18:0x005b, B:27:0x006e, B:66:0x0118, B:79:0x0181, B:103:0x0192, B:102:0x018f, B:4:0x000a, B:5:0x0021, B:7:0x0027, B:9:0x0034, B:12:0x003b, B:15:0x004c, B:23:0x0060, B:30:0x0072, B:32:0x007f, B:34:0x008d, B:39:0x00a8, B:42:0x00c8, B:47:0x00d1, B:50:0x00c3, B:58:0x00dd, B:60:0x00e3, B:61:0x00e7, B:64:0x0109, B:69:0x011c, B:71:0x012a, B:74:0x0133, B:76:0x0139, B:77:0x017c, B:82:0x0151, B:84:0x0159, B:85:0x0169, B:86:0x0177, B:97:0x0189), top: B:2:0x000a, inners: #0, #2 }] */
-    /* JADX WARN: Removed duplicated region for block: B:81:0x0193 A[ORIG_RETURN, RETURN] */
-    /* renamed from: istek, reason: merged with bridge method [inline-methods] */
-    /*
-        Code decompiled incorrectly, please refer to instructions dump.
-        To view partially-correct add '--show-bad-code' argument
-    */
-    public void lambda$dongu$0(java.net.Socket r19) {
-        /*
-            Method dump skipped, instructions count: 404
-            To view this dump add '--comments-level debug' option
-        */
-        throw new UnsupportedOperationException("Method not decompiled: dev.obrix.messages.YerelSunucu.lambda$dongu$0(java.net.Socket):void");
+    /**
+     * Tek HTTP isteği: arayüz (assets/ui) ya da medya (Range destekli) sunar.
+     * Yalnız 127.0.0.1'e bağlı ve her açılışta rastgele jetonlu yolu doğrular.
+     */
+    private void istek(Socket soket) {
+        Socket s = soket;
+        try {
+            s.setSoTimeout(15000);
+            InputStream in = s.getInputStream();
+            OutputStream out = new java.io.BufferedOutputStream(s.getOutputStream(), 65536);
+            StringBuilder bas = new StringBuilder();
+            int c;
+            while ((c = in.read()) > 0) {
+                bas.append((char) c);
+                if (bas.length() > 8192) break;
+                if (bas.length() >= 4 && bas.substring(bas.length() - 4).equals("\r\n\r\n")) break;
+            }
+            String[] satirlar = bas.toString().split("\r\n");
+            if (satirlar.length == 0) return;
+            String[] ilk = satirlar[0].split(" ");
+            if (ilk.length < 2) return;
+            String yontem = ilk[0];
+            String yol = ilk[1];
+            long baslangic = -1;
+            long bitis = -1;
+            for (int i = 0; i < satirlar.length; i++) {
+                String h = satirlar[i];
+                if (h.toLowerCase().startsWith("range:")) {
+                    String v = h.substring(6).trim();
+                    int es = v.indexOf('=');
+                    int tir = v.indexOf('-');
+                    try {
+                        if (es >= 0 && tir > es) {
+                            String a = v.substring(es + 1, tir).trim();
+                            String b = v.substring(tir + 1).trim();
+                            baslangic = a.isEmpty() ? -1L : Long.parseLong(a);
+                            bitis = b.isEmpty() ? -1L : Long.parseLong(b);
+                        }
+                    } catch (Exception ignored) {
+                    }
+                }
+            }
+            int soru = yol.indexOf('?');
+            if (soru >= 0) yol = yol.substring(0, soru);
+            yol = java.net.URLDecoder.decode(yol, "UTF-8");
+            String onek = "/" + this.jeton + "/";
+            if (!yol.startsWith(onek)) {
+                yaz(out, "403 Forbidden", "text/plain", "yetkisiz".getBytes(StandardCharsets.UTF_8));
+                return;
+            }
+            String kalan = yol.substring(onek.length());
+            if (kalan.isEmpty() || kalan.equals("index.html")) {
+                arayuz(out, "ui/index.html", yontem);
+            } else if (kalan.startsWith("ui/")) {
+                arayuz(out, "ui/" + kalan.substring(3), yontem);
+            } else if (kalan.startsWith("m/")) {
+                medya(out, kalan.substring(2), yontem, baslangic, bitis);
+            } else {
+                yaz(out, "404 Not Found", "text/plain", "yok".getBytes(StandardCharsets.UTF_8));
+            }
+            out.flush();
+        } catch (Exception ignored) {
+        } finally {
+            try {
+                s.close();
+            } catch (Exception ignored) {
+            }
+        }
     }
 
     private void arayuz(OutputStream outputStream, String str, String str2) throws IOException {
