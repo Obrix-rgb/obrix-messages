@@ -25,13 +25,9 @@ import java.util.Map;
 public final class Guncelleme {
     public static final String DEPO = "Obrix-rgb/obrix-messages";
     public static final String API = "https://api.github.com/repos/" + DEPO + "/releases/latest";
-    public static final String APK_AD = "guncelleme.apk";
+    public static final String SURUM_SAYFASI = "https://github.com/" + DEPO + "/releases/latest";
 
     private Guncelleme() {
-    }
-
-    public static File apkYolu(Context c) {
-        return new File(c.getFilesDir(), APK_AD);
     }
 
     public static int kodCoz(String surum) {
@@ -124,93 +120,22 @@ public final class Guncelleme {
         }
     }
 
-    public static Map<String, Object> indir(Context c, Cekirdek cek, String url) {
+    /**
+     * Güncellemeyi tarayıcıda açar (GitHub Releases sayfası).
+     * APK'yı uygulama kendisi indirip kurmaz: "bilinmeyen uygulama yükleme" izni
+     * istenmez, Play Protect'ın "zararlı uygulama engellendi" uyarısına yol açmaz.
+     */
+    public static Map<String, Object> ac(Context c, String url) {
         try {
-            if (url == null || url.isEmpty()) url = "https://github.com/" + DEPO + "/releases/latest/download/ObrixMessages.apk";
-            File hedef = apkYolu(c);
-            File gecici = new File(c.getFilesDir(), "guncelleme.indiriliyor");
-            HttpURLConnection h = (HttpURLConnection) new URL(url).openConnection();
-            h.setInstanceFollowRedirects(true);
-            h.setConnectTimeout(15000);
-            h.setReadTimeout(30000);
-            h.setRequestProperty("User-Agent", "ObrixMessages");
-            int kod = h.getResponseCode();
-            if (kod >= 300 && kod < 400) {
-                String yeni = h.getHeaderField("Location");
-                if (yeni != null) {
-                    h = (HttpURLConnection) new URL(yeni).openConnection();
-                    h.setRequestProperty("User-Agent", "ObrixMessages");
-                    kod = h.getResponseCode();
-                }
-            }
-            if (kod != 200) {
-                Map<String, Object> m = Cekirdek.hata("İndirme başarısız: HTTP " + kod);
-                if (cek != null) cek.olay("guncelleme", m);
-                return m;
-            }
-            long toplam = h.getContentLengthLong();
-            try (InputStream in = h.getInputStream(); FileOutputStream out = new FileOutputStream(gecici)) {
-                byte[] b = new byte[64 * 1024];
-                int r;
-                long yazilan = 0;
-                long sonBildirim = 0;
-                while ((r = in.read(b)) > 0) {
-                    out.write(b, 0, r);
-                    yazilan += r;
-                    long simdi = System.currentTimeMillis();
-                    if (cek != null && simdi - sonBildirim > 250) {
-                        sonBildirim = simdi;
-                        cek.olay("guncelleme", Json.nesne("durum", "indiriliyor", "yuzde",
-                                toplam > 0 ? (int) (yazilan * 100 / toplam) : -1));
-                    }
-                }
-            }
-            if (gecici.length() < 10000) {
-                gecici.delete();
-                Map<String, Object> m = Cekirdek.hata("İnen dosya çok küçük");
-                if (cek != null) cek.olay("guncelleme", m);
-                return m;
-            }
-            if (hedef.exists()) hedef.delete();
-            if (!gecici.renameTo(hedef)) {
-                Map<String, Object> m = Cekirdek.hata("Dosya taşınamadı");
-                if (cek != null) cek.olay("guncelleme", m);
-                return m;
-            }
-            if (cek != null) cek.olay("guncelleme", Json.nesne("durum", "indirildi", "yuzde", 100));
-            Map<String, Object> m = Cekirdek.basarili("Güncelleme indirildi");
-            m.put("dosya", hedef.getAbsolutePath());
-            m.put("boyut", hedef.length());
-            return m;
-        } catch (Exception e) {
-            Map<String, Object> m = Cekirdek.hata("İndirme hatası: " + e.getMessage());
-            if (cek != null) cek.olay("guncelleme", m);
-            return m;
-        }
-    }
-
-    public static Map<String, Object> kur(Context c) {
-        File f = apkYolu(c);
-        if (!f.exists() || f.length() < 10000) return Cekirdek.hata("İndirilmiş güncelleme yok");
-        try {
-            if (android.os.Build.VERSION.SDK_INT >= 26
-                    && !c.getPackageManager().canRequestPackageInstalls()) {
-                Intent ayar = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                        Uri.parse("package:" + c.getPackageName()));
-                ayar.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                c.startActivity(ayar);
-                Map<String, Object> m = Cekirdek.hata("İzin gerekiyor: 'Bilinmeyen uygulamaları yükle' iznini aç, sonra tekrar dene");
-                m.put("ayar", true);
-                return m;
-            }
-            Intent i = new Intent(Intent.ACTION_VIEW);
-            i.setDataAndType(Uri.parse("content://dev.obrix.messages.apk/" + APK_AD),
-                    "application/vnd.android.package-archive");
-            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            String hedef = (url == null || url.isEmpty()) ? SURUM_SAYFASI : url;
+            Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(hedef));
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             c.startActivity(i);
-            return Cekirdek.basarili("Kurulum ekranı açıldı");
+            Map<String, Object> m = Cekirdek.basarili("İndirme sayfası açıldı. APK'yı indirip kur.");
+            m.put("url", hedef);
+            return m;
         } catch (Exception e) {
-            return Cekirdek.hata("Kurulum açılamadı: " + e.getMessage());
+            return Cekirdek.hata("Tarayıcı açılamadı: " + e.getMessage());
         }
     }
 }

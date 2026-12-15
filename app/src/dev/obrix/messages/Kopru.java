@@ -199,10 +199,8 @@ public final class Kopru {
                 return cek.cikisYap();
             case "guncellemeKontrol":
                 return cek.guncellemeKontrol();
-            case "guncellemeIndir":
-                return cek.guncellemeIndir(s1);
-            case "guncellemeKur":
-                return cek.guncellemeKur();
+            case "guncellemeAc":
+                return cek.guncellemeAc(s1);
             default:
                 return Cekirdek.hata("Bilinmeyen metot: " + metot);
         }

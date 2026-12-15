@@ -1,12 +1,12 @@
 # Obrix Messages
 
-**Sunucusuz**, uçtan uca şifreli Android mesajlaşma. Sürüm **2.1.0** · paket `dev.obrix.messages` · minSdk 26 (Android 8).
+**Sunucusuz**, uçtan uca şifreli Android mesajlaşma. Sürüm **2.2.0** · paket `dev.obrix.messages` · minSdk 26 (Android 8).
 
 Hiçbir sunucu, bulut ya da hesap servisi yoktur: mesajlar cihazda üretilir, uçtan uca şifrelenir ve yalnız cihazda saklanır.
 Cihazlar birbirini **Tor `.onion` adresleri** üzerinden bulur; arada aktarıcı yoktur.
 
 ## İndirme
-**[ObrixMessages-2.1.0.apk](https://github.com/Obrix-rgb/obrix-messages/releases/latest)**
+**[ObrixMessages-2.2.0.apk](https://github.com/Obrix-rgb/obrix-messages/releases/latest)**
 
 ## Özellikler
 - Kullanıcı adı + şifre ile yerel hesap (PBKDF2-HMAC-SHA256, 200.000 tur); özel anahtar AES-256-GCM ile sarılı, yalnız cihazda.
@@ -17,6 +17,16 @@ Cihazlar birbirini **Tor `.onion` adresleri** üzerinden bulur; arada aktarıcı
 - **Sesli ve görüntülü arama**: sinyalleşme Tor'dan, ses/görüntü **doğrudan internetten (UDP eşten eşe)** akar; STUN yalnız kendi dış adresini öğrenmek için kullanılır, veri oradan geçmez. Her paket ayrı AES-256-GCM.
 - Kalıcı oturum (Android Keystore), karanlık tema, bildirimler, okundu/teslim, "yazıyor…".
 - **Güncelleme**: GitHub Releases denetlenir; yeni sürüm varsa bildirim + engelleyici güncelleme ekranı.
+  "GitHub'dan indir" tarayıcıda sürüm sayfasını açar; APK'yı sen indirip kurarsın. Uygulama kendisi APK
+  indirip kurmaz ("bilinmeyen uygulama yükleme" izni istemez → Play Protect'ın "zararlı" engeli çıkmaz).
+
+## Kurulum (Android)
+1. APK'yı indir, dosya yöneticisinden dokun.
+2. *Bilinmeyen kaynaklara izin ver* → aç.
+3. Google Play Protect "Zararlı uygulama engellendi" derse **"Yine de yükleyin"**e bas
+   ("Anladım" yalnızca pencereyi kapatır, kurmaz). Play Protect, Play dışından gelen
+   bütün APK'lar için bu uyarıyı gösterebilir.
+4. Eski sürüm farklı bir anahtarla imzalandıysa "Uygulama yüklenemedi" derse önce eskiyi kaldır.
 
 ## Şifreleme
 | Katman | Yöntem |

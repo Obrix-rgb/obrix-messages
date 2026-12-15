@@ -200,6 +200,11 @@
       S.boyut = g.boyut || 0;
       S.esler = (g.ag && g.ag.esler) || [];
       S.agPort = (g.ag && g.ag.port) || 47111;
+      if (typeof S.sonHata === 'undefined') S.sonHata = g.sonHata || '';
+      if (g.sonHata && !S.sonHataUyarildi) {
+        S.sonHataUyarildi = true;
+        toast('Önceki açılışta hata oluştu — Ayarlar → Tanı', 4000);
+      }
       S.tor = g.tor || {};
       if (g.surum) S.surum = g.surum;
       if (typeof S.oto === 'undefined') S.oto = true;
@@ -412,6 +417,12 @@
       '<div class="dugme-satir"><button class="mini" id="btn-kilitle2">Kilitle</button>' +
       '<button class="mini tehlike" id="btn-cikis">Çıkış yap</button></div></div>';
 
+    h += '<div class="kutu"><h4>Tanı</h4><div class="bilgi">' +
+      (S.sonHata
+        ? 'Önceki açılışta bir hata oluştu. Ayrıntı için “Son hata”ya bas.'
+        : 'Son açılışlar temiz.') + '</div>' +
+      '<div class="dugme-satir"><button class="mini" id="btn-son-hata">Son hata</button></div></div>';
+
     h += '<div class="kutu"><h4>Güvenlik</h4><div class="bilgi">' +
       'Şifren PBKDF2-HMAC-SHA256 (200.000 tur) ile anahtara çevrilir; özel anahtarın AES-256-GCM ile ' +
       'sarılıp yalnız bu cihazda saklanır. Her mesaj tek kullanımlık anahtarla (zincir) şifrelenir: ' +
@@ -454,6 +465,13 @@
       t.select();
       try { document.execCommand('copy'); toast('Davet kodu kopyalandı'); } catch (e) { toast('Kopyalanamadı'); }
       document.body.removeChild(t);
+    });
+    var sh = document.getElementById('btn-son-hata');
+    if (sh) sh.addEventListener('click', function () {
+      var t = S.sonHata || 'Kayıtlı hata yok.';
+      panel('<h3>Son hata</h3><div class="kod" style="max-height:50vh">' + kacis(t) + '</div>' +
+        '<div class="dugme-satir"><button id="p-kapat">Kapat</button></div>');
+      document.getElementById('p-kapat').addEventListener('click', panelKapat);
     });
     var gk = document.getElementById('btn-gunc-kontrol');
     if (gk) gk.addEventListener('click', function () {
@@ -569,26 +587,21 @@
       kacis(g.notlar || 'Yeni sürüm yayında.') + '</div>' +
       '<div id="gunc-yuzde" style="font-size:13px;color:#8C9BB0">' +
       (g.boyut ? ('Boyut: ' + boyutYazi(g.boyut)) : '') + '</div>' +
-      '<button class="birincil" id="gunc-indir">İndir ve kur</button>' +
+      '<button class="birincil" id="gunc-indir">GitHub\'dan indir</button>' +
+      '<div style="font-size:12.5px;color:#8C9BB0;line-height:1.5">' +
+      '1) Butona bas → tarayıcıda sürüm sayfası açılır.<br>' +
+      '2) APK\'yı indir ve dokun.<br>' +
+      '3) Google Play Protect “Zararlı uygulama engellendi” derse <b>“Yine de yükleyin”</b>e bas ' +
+      '(“Anladım” sadece pencereyi kapatır, kurmaz). İzin istenirse “Bilinmeyen kaynaklara izin ver”.<br>' +
+      '4) Kurunca uygulama yeni sürümle açılır.</div>' +
       '<button class="mini" id="gunc-tekrar">Tekrar dene</button>';
     document.body.appendChild(k);
     guncKatman = k;
     var indir = document.getElementById('gunc-indir');
     indir.addEventListener('click', function () {
-      indir.disabled = true;
-      document.getElementById('gunc-yuzde').textContent = 'İndiriliyor…';
-      cagir('guncellemeIndir', { a: g.url }).then(function (r) {
-        if (!r.ok) {
-          indir.disabled = false;
-          document.getElementById('gunc-yuzde').textContent = 'Hata: ' + (r.hata || 'indirilemedi');
-          return;
-        }
-        cagir('guncellemeKur').then(function (r2) {
-          indir.disabled = false;
-          document.getElementById('gunc-yuzde').textContent =
-            r2.ok ? 'Kurulum ekranı açıldı — kurunca uygulama yeni sürümle açılır.' :
-              (r2.hata || 'Kurulum açılamadı');
-        });
+      cagir('guncellemeAc', { a: g.url }).then(function (r) {
+        document.getElementById('gunc-yuzde').textContent =
+          r.ok ? 'İndirme sayfası tarayıcıda açıldı.' : (r.hata || 'Tarayıcı açılamadı');
       });
     });
     document.getElementById('gunc-tekrar').addEventListener('click', function () {

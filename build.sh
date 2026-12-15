@@ -46,7 +46,7 @@ if [ "$JAVAC_KOD" -ne 0 ]; then
   echo "!! javac başarısız (kod $JAVAC_KOD) — yap/javac.log"
   exit 1
 fi
-for c in MainActivity Cekirdek Ag Arama Medya Stun Kamera Kasa YerelSunucu Kopru Tor Depo Guncelleme ApkProvider; do
+for c in MainActivity Cekirdek Ag Arama Medya Stun Kamera Kasa YerelSunucu Kopru Tor Depo Guncelleme; do
   if [ ! -f "yap/classes/dev/obrix/messages/$c.class" ]; then
     echo "!! eksik sınıf: $c"
     exit 1

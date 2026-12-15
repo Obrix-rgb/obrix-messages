@@ -387,6 +387,7 @@ public final class Cekirdek implements Ag.Dinleyici {
         }
         m.put("ag", ag != null ? ag.durum() : new LinkedHashMap<>());
         m.put("tor", torDurum());
+        m.put("sonHata", sonHata());
         m.put("boyut", depo.boyut());
         m.put("surum", surumAdi());
         return m;
@@ -1347,12 +1348,21 @@ public final class Cekirdek implements Ag.Dinleyici {
         return g == null ? hata("denetlenemedi") : g;
     }
 
-    public Map<String, Object> guncellemeIndir(String url) {
-        return Guncelleme.indir(ctx, this, url);
+    public Map<String, Object> guncellemeAc(String url) {
+        return Guncelleme.ac(ctx, url);
     }
 
-    public Map<String, Object> guncellemeKur() {
-        return Guncelleme.kur(ctx);
+    /** Önceki açılışta çökme olduysa son yığın izi (tanı için). */
+    public String sonHata() {
+        try {
+            File f = new File(ctx.getFilesDir(), "son-hata.txt");
+            if (!f.exists()) return "";
+            String s = new String(java.nio.file.Files.readAllBytes(f.toPath()),
+                    java.nio.charset.StandardCharsets.UTF_8);
+            return s.length() > 4000 ? s.substring(0, 4000) : s;
+        } catch (Exception e) {
+            return "";
+        }
     }
 
     // ---------------- ortak sonuçlar ----------------

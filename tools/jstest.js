@@ -122,7 +122,8 @@ function veri(metot, a) {
     case 'davetCoz': return { ok: true, mesaj: 'Mesaj isteği gönderildi: Mehmet.' };
     case 'istekKabul': return { ok: true, mesaj: 'İstek kabul edildi' };
     case 'istekRed': return { ok: true, mesaj: 'İstek reddedildi' };
-    case 'guncellemeKontrol': return { ok: true, guncel: true, mevcut: '2.1.0', surum: '2.1.0' };
+    case 'guncellemeKontrol': return { ok: true, guncel: true, mevcut: '2.2.0', surum: '2.2.0' };
+    case 'guncellemeAc': return { ok: true, url: 'https://github.com/Obrix-rgb/obrix-messages/releases/latest' };
     case 'aramaDurum': return { ok: true, arama: { durum: 'yok' } };
     case 'torDurum': return { ok: true, tor: { calisiyor: true, hazir: true, onion: 'abc.onion', adres: 'abc.onion:47111', gunluk: [] } };
     case 'arama': return { ok: true, cagri: 'c1' };
