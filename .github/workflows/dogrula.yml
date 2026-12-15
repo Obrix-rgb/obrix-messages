@@ -1,0 +1,38 @@
+name: dogrula
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: JS sözdizimi + arayüz duman testi
+        run: |
+          node --check app/assets/ui/uygulama.js
+          node tools/jstest.js
+
+      - name: Çekirdek (STUN + UDP deliklama + kripto) testleri
+        run: |
+          mkdir -p /tmp/t
+          javac -nowarn -encoding UTF-8 -d /tmp/t \
+            app/src/dev/obrix/messages/Kripto.java \
+            app/src/dev/obrix/messages/Json.java \
+            app/src/dev/obrix/messages/Stun.java \
+            app/src/dev/obrix/messages/Medya.java \
+            tools/jvmtest/dev/obrix/messages/TestMedya.java
+          LANG=C.UTF-8 java -cp /tmp/t dev.obrix.messages.TestMedya
